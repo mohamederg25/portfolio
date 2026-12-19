@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Live demo of githubfetcher: read a GitHub profile's repositories and render the projects documented in their README metadata blocks." />
+  <meta name="color-scheme" content="light dark" />
+  <title>GitHub Fetcher — Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2311181B'/%3E%3Cpath d='M16 20h20a12 12 0 0 1 0 24H16z' fill='none' stroke='%23FF6B3D' stroke-width='4'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --paper: #F2F4F0;
+      --panel: #FBFCFA;
+      --band: #E8ECE8;
+      --ink: #11181B;
+      --ink-2: #364347;
+      --muted: #465356;
+      --line: #C9D3CF;
+      --line-strong: #93A39F;
+      --accent: #D9481F;
+      --accent-text: #9C2E0E;
+      --skeleton: #DDE4E0;
+      --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #0F1416;
+        --panel: #151C1F;
+        --band: #131A1D;
+        --ink: #E8EDEA;
+        --ink-2: #C3CFCC;
+        --muted: #9AA9A5;
+        --line: #2A3538;
+        --line-strong: #4A5A5E;
+        --accent: #FF6B3D;
+        --accent-text: #FFA082;
+        --skeleton: #202A2D;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { background: var(--paper); color-scheme: light dark; }
+    body {
+      margin: 0; background: var(--paper); color: var(--ink);
+      font-family: var(--sans); font-size: 17px; line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::selection { background: var(--ink); color: var(--paper); }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    code { font-family: var(--mono); font-size: .88em; }
+
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+    .masthead { padding: 64px 0 40px; border-bottom: 1px solid var(--line); }
+    .kicker {
+      margin: 0 0 18px; font-family: var(--mono); font-size: 11px; font-weight: 600;
+      letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+    }
+    .kicker::before {
+      content: ""; display: inline-block; width: 28px; height: 1px;
+      margin-right: 10px; vertical-align: middle; background: var(--accent);
+    }
+    h1 {
+      max-width: 20ch; margin: 0 0 18px;
+      font-size: clamp(34px, 5vw, 56px); line-height: 1.04;
+      font-weight: 750; letter-spacing: -.03em; text-wrap: balance;
+    }
+    .lede { max-width: 66ch; margin: 0; color: var(--ink-2); font-size: 17px; }
+
+    .fetch-form { margin-top: 32px; }
+    .fetch-form label {
+      display: block; margin-bottom: 8px;
+      font-family: var(--mono); font-size: 10px; font-weight: 600;
+      letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+    .controls input {
+      flex: 1 1 240px; min-width: 0; min-height: 44px; padding: 9px 14px;
+      background: var(--panel); color: var(--ink);
+      border: 1px solid var(--line-strong); border-radius: 2px;
+      font-family: var(--mono); font-size: 14px;
+    }
+    .controls input:focus { border-color: var(--ink); outline: none; }
+    .controls input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 9px 18px; border-radius: 2px;
+      background: var(--ink); color: var(--paper); border: 1px solid var(--ink);
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      letter-spacing: .08em; line-height: 1; text-transform: uppercase;
+      cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .btn:hover { background: var(--accent-text); border-color: var(--accent-text); color: var(--paper); }
+    .btn:active { transform: translateY(1px); }
+    .btn--ghost { background: transparent; color: var(--ink-2); border-color: var(--line-strong); }
+    .btn--ghost:hover { background: transparent; color: var(--accent-text); border-color: var(--accent); }
+    .hint { margin: 12px 0 0; max-width: 72ch; color: var(--muted); font-size: 13.5px; }
+
+    main { padding: 36px 0 72px; }
+    .status { min-height: 24px; margin-bottom: 20px; font-family: var(--mono); font-size: 11px; line-height: 1.7; color: var(--muted); }
+    .status a { color: var(--ink-2); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+    .status a:hover { color: var(--accent-text); }
+
+    .results {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 24px; align-items: stretch;
+    }
+    .project {
+      display: flex; flex-direction: column; min-width: 0;
+      background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--ink);
+    }
+    .project--text { border-top-color: var(--accent); }
+    .project-media {
+      display: flex; align-items: center; justify-content: center;
+      aspect-ratio: 16 / 10; max-height: 260px; padding: 16px; overflow: hidden;
+      background: var(--paper); border-bottom: 1px solid var(--line);
+    }
+    .project-media img {
+      display: block; width: auto; height: auto;
+      max-width: 100%; max-height: 100%; object-fit: contain;
+    }
+    .project-body { display: flex; flex-direction: column; flex: 1; padding: 20px 22px 22px; min-width: 0; }
+    .project-meta {
+      display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 12px;
+      font-family: var(--mono); font-size: 10px; font-weight: 500;
+      letter-spacing: .08em; line-height: 1.5; text-transform: uppercase; color: var(--muted);
+    }
+    .project-meta span + span::before { content: "/"; margin-right: 10px; color: var(--line-strong); }
+    .project-meta .fork { color: var(--accent-text); }
+    .project h2 { margin: 0 0 8px; font-size: 24px; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .project p.summary { margin: 0 0 18px; color: var(--ink-2); font-size: 15px; line-height: 1.55; }
+    .project dl { margin: auto 0 0; border-top: 1px solid var(--line); }
+    .project dl > div {
+      display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 10px;
+      padding: 7px 0; border-bottom: 1px solid var(--line);
+    }
+    .project dt {
+      font-family: var(--mono); font-size: 9.5px; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--muted); line-height: 1.8;
+    }
+    .project dd { margin: 0; font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; }
+    .project .links { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 16px; }
+    .project .links a {
+      padding-bottom: 2px; font-size: 14px; font-weight: 650; text-decoration: none;
+      border-bottom: 1px solid var(--line-strong);
+    }
+    .project .links a:hover { color: var(--accent-text); border-color: var(--accent); }
+
+    .state {
+      grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 16px 24px;
+      align-items: center; justify-content: space-between;
+      padding: 22px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line);
+    }
+    .state p { margin: 0; max-width: 72ch; color: var(--ink-2); font-size: 15.5px; }
+    .state strong { color: var(--ink); }
+
+    .skeleton { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--ink); }
+    .skeleton-media { aspect-ratio: 16 / 10; max-height: 260px; background: var(--skeleton); border-bottom: 1px solid var(--line); }
+    .skeleton-body { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 22px; }
+    .skeleton-line { height: 12px; background: var(--skeleton); }
+    .skeleton-line--meta { width: 34%; height: 9px; }
+    .skeleton-line--title { width: 62%; height: 24px; }
+    .skeleton-line--wide { width: 100%; }
+    .skeleton-line--mid { width: 78%; }
+    @media (prefers-reduced-motion: no-preference) {
+      .skeleton-media, .skeleton-line { animation: pulse 1.4s ease-in-out infinite; }
+      .skeleton-line:nth-child(2) { animation-delay: 100ms; }
+      .skeleton-line:nth-child(3) { animation-delay: 200ms; }
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
+    footer { padding: 28px 0 56px; border-top: 1px solid var(--line); }
+    footer p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    footer a { color: var(--ink-2); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+    footer a:hover { color: var(--accent-text); }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 0 18px; }
+      .masthead { padding-top: 44px; }
+      .controls input, .btn { flex: 1 1 100%; }
+      .results { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <p class="kicker">githubfetcher / live demo</p>
+      <h1>Point it at a profile. Get the documented projects.</h1>
+      <p class="lede">
+        This page is a working example of <code>githubfetcher.js</code>. It reads a user's public
+        repositories, keeps the ones whose README declares a <code>&lt;!-- PORTFOLIO { ... } --&gt;</code>
+        block, and renders that metadata with a resolved preview image.
+      </p>
+
+      <form class="fetch-form" id="fetch-form">
+        <label for="username">GitHub username</label>
+        <div class="controls">
+          <input id="username" name="username" type="text" value="mohamederg25"
+                 autocomplete="off" autocapitalize="none" spellcheck="false" required
+                 pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?" />
+          <button class="btn" type="submit">Fetch projects</button>
+          <button class="btn btn--ghost" type="button" id="clear-cache">Clear cache &amp; refetch</button>
+        </div>
+        <p class="hint">
+          No token needed. GitHub allows 60 API requests per hour per IP; results are cached in
+          localStorage for 10 minutes. Raw README files and images are served from raw.githubusercontent.com.
+        </p>
+      </form>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+      <div class="results" id="results" aria-busy="false"></div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p><a href="./README.md">Documentation</a> · <a href="../index.html">Back to the portfolio</a></p>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { createGithubFetcher } from './githubfetcher.js';
+
+    const form = document.getElementById('fetch-form');
+    const input = document.getElementById('username');
+    const results = document.getElementById('results');
+    const statusEl = document.getElementById('status');
+    const clearBtn = document.getElementById('clear-cache');
+
+    const initialUser = new URLSearchParams(location.search).get('user');
+    if (initialUser) input.value = initialUser;
+
+    let fetcher = null;
+    let controller = null;
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeHttpUrl(value) {
+      const raw = typeof value === 'string' ? value.trim() : '';
+      if (!raw) return '';
+      try {
+        const url = new URL(raw);
+        return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+      } catch {
+        return '';
+      }
+    }
+
+    function pad2(number) {
+      return String(number).padStart(2, '0');
+    }
+
+    function setStatus(html) {
+      statusEl.innerHTML = html;
+    }
+
+    function renderSkeletons(username) {
+      results.setAttribute('aria-busy', 'true');
+      results.innerHTML = Array.from({ length: 3 }, () => `
+        <div class="skeleton" aria-hidden="true">
+          <div class="skeleton-media"></div>
+          <div class="skeleton-body">
+            <div class="skeleton-line skeleton-line--meta"></div>
+            <div class="skeleton-line skeleton-line--title"></div>
+            <div class="skeleton-line skeleton-line--wide"></div>
+            <div class="skeleton-line skeleton-line--mid"></div>
+          </div>
+        </div>`).join('');
+      setStatus(`Reading public repositories and README metadata for <strong>${escapeHtml(username)}</strong>…`);
+    }
+
+    function projectCard(project, index, total) {
+      const title = String(project.title || project.name || 'Untitled project').trim();
+      const repoUrl = safeHttpUrl(project.url);
+      const demoUrl = safeHttpUrl(project.demo);
+      const imageUrl = safeHttpUrl(project.image);
+      const tags = Array.isArray(project.tags) ? project.tags.filter(Boolean) : [];
+      const status = String(project.status || '').trim();
+      const role = String(project.role || '').trim();
+      const summary = String(project.summary || '').trim();
+
+      const meta = [`<span>${pad2(index + 1)} / ${pad2(total)}</span>`];
+      if (status) meta.push(`<span>${escapeHtml(status)}</span>`);
+      if (project.fork) meta.push('<span class="fork">Fork</span>');
+
+      const rows = [];
+      if (role) rows.push(`<div><dt>Role</dt><dd>${escapeHtml(role)}</dd></div>`);
+      if (project.team) rows.push('<div><dt>Team</dt><dd>Team project</dd></div>');
+      if (tags.length) rows.push(`<div><dt>Tags</dt><dd>${tags.map(escapeHtml).join(' · ')}</dd></div>`);
+
+      const links = [];
+      if (repoUrl) links.push(`<a href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer">View repository</a>`);
+      if (demoUrl) links.push(`<a href="${escapeHtml(demoUrl)}" target="_blank" rel="noopener noreferrer">Live demo</a>`);
+
+      return `
+        <article class="project${imageUrl ? '' : ' project--text'}" data-repo="${escapeHtml(project.name || '')}">
+          ${imageUrl ? `<figure class="project-media"><img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)} project preview" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></figure>` : ''}
+          <div class="project-body">
+            <p class="project-meta">${meta.join('')}</p>
+            <h2>${escapeHtml(title)}</h2>
+            ${summary ? `<p class="summary">${escapeHtml(summary)}</p>` : ''}
+            ${rows.length ? `<dl>${rows.join('')}</dl>` : ''}
+            ${links.length ? `<div class="links">${links.join('')}</div>` : ''}
+          </div>
+        </article>`;
+    }
+
+    function bindImageFallbacks() {
+      results.querySelectorAll('.project-media img').forEach((img) => {
+        const drop = () => {
+          const media = img.closest('.project-media');
+          const card = img.closest('.project');
+          if (media) media.remove();
+          if (card) card.classList.add('project--text');
+        };
+        img.addEventListener('error', drop, { once: true });
+        if (img.complete && img.naturalWidth === 0) drop();
+      });
+    }
+
+    function renderProjects(projects, username) {
+      results.setAttribute('aria-busy', 'false');
+      results.innerHTML = projects.map((project, index) => projectCard(project, index, projects.length)).join('');
+      bindImageFallbacks();
+
+      const profile = `https://github.com/${encodeURIComponent(username)}`;
+      const count = projects.length;
+      setStatus(
+        `${count} documented ${count === 1 ? 'project' : 'projects'} from ` +
+        `<a href="${escapeHtml(profile)}" target="_blank" rel="noopener noreferrer">github.com/${escapeHtml(username)}</a>. ` +
+        'Metadata and pictures come from each repository README.'
+      );
+    }
+
+    function renderEmpty(username) {
+      results.setAttribute('aria-busy', 'false');
+      const profile = `https://github.com/${encodeURIComponent(username)}`;
+      results.innerHTML = `
+        <div class="state">
+          <p><strong>No documented repositories.</strong> A repository appears once its README contains a valid <code>&lt;!-- PORTFOLIO { ... } --&gt;</code> block.</p>
+          <a class="btn" href="${escapeHtml(profile)}" target="_blank" rel="noopener noreferrer">Open GitHub profile</a>
+        </div>`;
+      setStatus('');
+    }
+
+    function renderError(message) {
+      results.setAttribute('aria-busy', 'false');
+      results.innerHTML = `
+        <div class="state" role="alert">
+          <p><strong>Couldn't load the projects.</strong> ${escapeHtml(message)}</p>
+          <button class="btn" type="button" id="retry">Try again</button>
+        </div>`;
+      setStatus('');
+      const retry = document.getElementById('retry');
+      if (retry) retry.addEventListener('click', () => load(input.value.trim(), { force: true }));
+    }
+
+    async function load(username, { force = false } = {}) {
+      if (controller) controller.abort();
+      controller = new AbortController();
+      const signal = controller.signal;
+
+      let instance;
+      try {
+        instance = createGithubFetcher({ username });
+      } catch (error) {
+        results.setAttribute('aria-busy', 'false');
+        results.innerHTML = '';
+        setStatus(`<strong>${escapeHtml(error.message)}</strong>`);
+        return;
+      }
+
+      fetcher = instance;
+      renderSkeletons(instance.config.username);
+
+      try {
+        const projects = await instance.getProjects({ force, signal });
+        if (signal.aborted) return;
+        if (!Array.isArray(projects) || projects.length === 0) {
+          renderEmpty(instance.config.username);
+          return;
+        }
+        renderProjects(projects, instance.config.username);
+        const url = new URL(location.href);
+        url.searchParams.set('user', instance.config.username);
+        history.replaceState(null, '', url);
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+        console.error('[githubfetcher demo]', error);
+        renderError(error && error.message ? error.message : 'Something went wrong while contacting GitHub.');
+      }
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const username = input.value.trim();
+      if (!username) return;
+      load(username);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      const username = input.value.trim();
+      if (!username) return;
+      if (fetcher) fetcher.clearCache();
+      load(username, { force: true });
+    });
+
+    load(input.value.trim());
+  </script>
+</body>
+</html>
