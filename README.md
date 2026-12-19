@@ -18,9 +18,10 @@ python -m http.server 5500
 | --- | --- |
 | `index.html` | Page markup and inline Bench Sheet stylesheet (light/dark tokens). |
 | `portfolio.js` | Theme toggle + persistence, mobile menu, Focus reveal, active nav. |
-| `plugin/github.js` | Loads public repos of `mohamederg25`, reads README metadata, resolves pictures. |
+| `githubfetcher/` | Reusable GitHub project fetcher module, standalone demo page and its README (metadata contract + usage). |
+| `plugin/github.js` | Thin adapter: pins `githubfetcher/githubfetcher.js` to `mohamederg25` and the existing cache key. |
 | `plugin/Projects.js` | Renders project cards, skeletons, error and empty states. |
-| `plugin/README.md` | `PORTFOLIO` metadata contract, picture precedence, cache notes. |
+| `plugin/README.md` | Plugin wiring, `PORTFOLIO` metadata contract, picture precedence, cache notes. |
 | `badges/` | Earned badge emblem and badge notes (IBM SkillsBuild — Getting Started with Generative AI). |
 | `assets/` | Local image assets. |
 | `PROFILE_README.md` | Profile text for the special GitHub profile repo `mohamederg25/mohamederg25`. |

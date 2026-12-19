@@ -4,9 +4,10 @@ The Projects section of this portfolio is rendered from GitHub at runtime. There
 
 This folder is plain browser ES modules — no React, no bundler, no `package.json`, no backend, no token.
 
-- `plugin/github.js` — fetch, metadata parsing, picture resolution, sorting, caching and error handling.
-- `plugin/Projects.js` — renderer mounted into `#github-projects-root` (plates, loading skeletons, error + **Try again**, empty state).
+- `plugin/github.js` — thin adapter that pins the reusable fetcher in `githubfetcher/githubfetcher.js` (fetch, metadata parsing, picture resolution, sorting, caching, error handling) to `mohamederg25`.
+- `plugin/Projects.js` — renderer mounted into `#github-projects-root` (cards, loading skeletons, error + **Try again**, empty state).
 - Wired by `index.html` with `<script type="module" src="plugin/Projects.js"></script>`.
+- The reusable module, a standalone demo page and its own documentation live in `githubfetcher/` (`githubfetcher.js`, `demo.html`, `README.md`).
 
 ## What gets shown
 
@@ -52,17 +53,17 @@ Metadata `image` values that are placeholders (`ADD_YOUR_PROJECT_POSTER_URL`, et
 
 ## Caching and errors
 
-- Results are cached in `localStorage` under `portfolio_projects_mohamederg25_v4` for 10 minutes; **Try again** bypasses the cache (`force: true`).
+- Caching is off (`cacheTtlMs: 0`), so each page load fetches fresh data from GitHub. This uses the unauthenticated API quota, so a reload after many reloads may hit the rate limit.
 - Documented repositories also fetch their git tree (at most 5 concurrent requests) to validate image paths.
 - Network failures, non-OK responses, unexpected payloads, 404 (user not found) and GitHub rate limits (with reset time) are turned into plain messages shown in the Projects section with a **Try again** button.
-- Unauthenticated GitHub API quota is 60 requests/hour per IP. A warm cache avoids API calls; if only tree requests fail, projects still render with the next available picture (README image or GitHub preview).
+- Unauthenticated GitHub API quota is 60 requests/hour per IP. Because caching is off, every page load costs requests; if only tree requests fail, projects still render with the next available picture (README image or GitHub preview).
 
 ## Adding or updating a project
 
 1. Make sure the repository is public. Forks are fine.
 2. Add the `PORTFOLIO` block from the example above near the top of its `README.md` (before any other HTML comment is not required, but keep it unique — only the first block is read).
 3. Put the picture you want in `assets/` (or another folder if the repo intentionally has no `assets/` folder) and point `image` at it, e.g. `assets/poster.png`.
-4. Refresh the page or click **Try again**. Removing or breaking the block removes the project on the next refresh.
+4. Refresh the page. New or edited projects appear on every page load.
 
 ## Test locally
 
@@ -70,4 +71,4 @@ Serve this folder over HTTP (ES modules do not load from `file://`):
 
     python -m http.server 5500 --bind 127.0.0.1
 
-Open `http://127.0.0.1:5500/` (or `index.html`). The page is static, so it deploys as-is to Netlify, GitHub Pages or any static host — new or edited projects appear on the next page load without a redeploy.
+Open `http://127.0.0.1:5500/` (or `index.html`). The page is static, so it deploys as-is to Netlify, GitHub Pages or any static host — new or edited projects appear on the next page load without a redeploy. A standalone demo of the fetcher is at `http://127.0.0.1:5500/githubfetcher/demo.html`.

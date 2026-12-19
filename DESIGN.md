@@ -79,9 +79,12 @@ The audience is an engineer or recruiter scanning for evidence: what is the focu
 
 - `index.html` — markup, inline Bench Sheet stylesheet, tokens for light/dark (entry point for static hosts such as Netlify).
 - `portfolio.js` — theme toggle + persistence (`scheme`), mobile menu, Focus reveal, active nav.
-- `plugin/github.js` — GitHub service (repos → READMEs → metadata → trees → pictures, sort, cache, errors).
+- `githubfetcher/githubfetcher.js` — reusable browser-only GitHub project fetcher (repos → READMEs → metadata → trees → pictures, sort, cache, errors); `createGithubFetcher({ username })`.
+- `githubfetcher/demo.html` — standalone page with a username field showing the fetcher working.
+- `githubfetcher/README.md` — usage guide, metadata contract, picture rules and the fetcher's own `PORTFOLIO` block.
+- `plugin/github.js` — thin adapter pinning `githubfetcher.js` to `mohamederg25` and the portfolio cache key.
 - `plugin/Projects.js` — project card renderer and states.
-- `plugin/README.md` — metadata contract, picture rules, cache and deployment notes.
+- `plugin/README.md` — plugin wiring, metadata contract, picture rules, cache and deployment notes.
 - `badges/` — earned badge emblem used in Credentials, plus the source badge notes.
 - `PROFILE_README.md` — text for the GitHub profile repository (`mohamederg25/mohamederg25`), not linked from the site.
 - `netlify.toml` — static publish root (`.`) and basic security headers.
