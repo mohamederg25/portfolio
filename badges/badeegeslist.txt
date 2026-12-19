@@ -1,0 +1,46 @@
+Badge Title
+Getting Started with Generative AI
+Issuing Organization
+IBM SkillsBuild
+Description
+This credential earner has an understanding of foundational concepts see more...
+W
+This credential earner has an understanding of foundational concepts o see more...
+Issuing Date
+12/16/2026
+Expiration Date
+This credential does not expire
+Credential ID
+ec2c9422-1f0b-486a-9f57-9306327c44c0
+Credential URL
+See Badge Details Page 
+Badge Status
+Visible
+Edit
+Skills
+AI Ethics
+
+Generative AI
+
+Problem Solving
+
+AI Prompting Techniques
+
+Analytical Thinking
+
+IBM AI Risk Atlas
+
+IBM Granite
+
+Large Language Models
+
+Manage Risk
+
+PWID-B1036800
+
+
+link
+https://www.credly.com/badges/ec2c9422-1f0b-486a-9f57-9306327c44c0/public_url
+
+
+<div data-iframe-width="150" data-iframe-height="270" data-share-badge-id="ec2c9422-1f0b-486a-9f57-9306327c44c0" data-share-badge-host="https://www.credly.com"></div><script type="text/javascript" async src="//cdn.credly.com/assets/utilities/embed.js"></script>
